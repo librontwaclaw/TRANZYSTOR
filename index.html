@@ -1,0 +1,1789 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Symulator MOSFET</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg-main: #070b14;
+      --bg-card: rgba(15, 23, 42, 0.9);
+      --bg-panel: #0f172a;
+      --bg-deep: #020617;
+      --border: rgba(148, 163, 184, 0.2);
+      --border-solid: #1e293b;
+      --text: #e2e8f0;
+      --text-muted: #94a3b8;
+      --sky: #38bdf8;
+      --emerald: #34d399;
+      --amber: #fbbf24;
+      --cyan: #67e8f9;
+      --rose: #fb7185;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, Ubuntu, sans-serif;
+      background-color: var(--bg-main);
+      color: var(--text);
+      overflow-x: hidden;
+      line-height: 1.45;
+    }
+
+    .mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    }
+
+    .hidden { display: none !important; }
+    .flex { display: flex; }
+    .flex-col { flex-direction: column; }
+    .flex-wrap { flex-wrap: wrap; }
+    .flex-1 { flex: 1 1 0%; }
+    .inline-flex { display: inline-flex; }
+    .items-center { align-items: center; }
+    .items-baseline { align-items: baseline; }
+    .justify-between { justify-content: space-between; }
+    .justify-center { justify-content: center; }
+    .self-start { align-self: flex-start; }
+    .gap-1 { gap: 0.25rem; }
+    .gap-1\.5 { gap: 0.375rem; }
+    .gap-2 { gap: 0.5rem; }
+    .gap-2\.5 { gap: 0.625rem; }
+    .gap-3 { gap: 0.75rem; }
+    .gap-4 { gap: 1rem; }
+    .gap-5 { gap: 1.25rem; }
+
+    .grid { display: grid; }
+    .grid-cols-1 { grid-template-columns: repeat(1, minmax(0, 1fr)); }
+    .grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .grid-cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
+    @media (min-width: 640px) {
+      .sm\:grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .sm\:px-6 { padding-left: 1.5rem; padding-right: 1.5rem; }
+      .sm\:text-xl { font-size: 1.25rem; }
+    }
+    @media (min-width: 768px) {
+      .md\:flex-row { flex-direction: row; }
+      .md\:items-center { align-items: center; }
+      .md\:justify-between { justify-content: space-between; }
+      .md\:self-auto { align-self: auto; }
+    }
+    @media (min-width: 1024px) {
+      .lg\:flex-row { flex-direction: row; }
+      .lg\:items-center { align-items: center; }
+      .lg\:justify-between { justify-content: space-between; }
+      .lg\:grid-cols-12 { grid-template-columns: repeat(12, minmax(0, 1fr)); }
+      .lg\:col-span-7 { grid-column: span 7 / span 7; }
+      .lg\:col-span-5 { grid-column: span 5 / span 5; }
+    }
+
+    .max-w-7xl { max-width: 80rem; }
+    .mx-auto { margin-left: auto; margin-right: auto; }
+    .w-full { width: 100%; }
+    .w-9 { width: 2.25rem; }
+    .w-10 { width: 2.5rem; }
+    .w-12 { width: 3rem; }
+    .h-9 { height: 2.25rem; }
+    .h-10 { height: 2.5rem; }
+    .h-12 { height: 3rem; }
+    .mt-1 { margin-top: 0.25rem; }
+    .mb-1 { margin-bottom: 0.25rem; }
+
+    .p-1 { padding: 0.25rem; }
+    .p-3 { padding: 0.75rem; }
+    .p-3\.5 { padding: 0.875rem; }
+    .p-4 { padding: 1rem; }
+    .p-5 { padding: 1.25rem; }
+    .px-2 { padding-left: 0.5rem; padding-right: 0.5rem; }
+    .px-2\.5 { padding-left: 0.625rem; padding-right: 0.625rem; }
+    .px-3 { padding-left: 0.75rem; padding-right: 0.75rem; }
+    .px-3\.5 { padding-left: 0.875rem; padding-right: 0.875rem; }
+    .px-4 { padding-left: 1rem; padding-right: 1rem; }
+    .py-0\.5 { padding-top: 0.125rem; padding-bottom: 0.125rem; }
+    .py-1 { padding-top: 0.25rem; padding-bottom: 0.25rem; }
+    .py-1\.5 { padding-top: 0.375rem; padding-bottom: 0.375rem; }
+    .py-2 { padding-top: 0.5rem; padding-bottom: 0.5rem; }
+    .py-2\.5 { padding-top: 0.625rem; padding-bottom: 0.625rem; }
+    .py-3\.5 { padding-top: 0.875rem; padding-bottom: 0.875rem; }
+    .py-5 { padding-top: 1.25rem; padding-bottom: 1.25rem; }
+
+    .space-y-1 > * + * { margin-top: 0.25rem; }
+    .space-y-2 > * + * { margin-top: 0.5rem; }
+    .space-y-4 > * + * { margin-top: 1rem; }
+    .space-y-5 > * + * { margin-top: 1.25rem; }
+
+    .text-xs { font-size: 0.75rem; line-height: 1rem; }
+    .text-\[11px\] { font-size: 11px; }
+    .text-sm { font-size: 0.875rem; line-height: 1.25rem; }
+    .text-base { font-size: 1rem; line-height: 1.5rem; }
+    .text-lg { font-size: 1.125rem; line-height: 1.75rem; }
+    .text-2xl { font-size: 1.5rem; line-height: 2rem; }
+    .font-medium { font-weight: 500; }
+    .font-semibold { font-weight: 600; }
+    .font-bold { font-weight: 700; }
+    .uppercase { text-transform: uppercase; }
+    .tracking-tight { letter-spacing: -0.025em; }
+    .tracking-wider { letter-spacing: 0.05em; }
+    .text-center { text-align: center; }
+    .leading-relaxed { line-height: 1.625; }
+
+    .text-white { color: #ffffff; }
+    .text-slate-950 { color: #020617; }
+    .text-slate-300 { color: #cbd5e1; }
+    .text-slate-400 { color: #94a3b8; }
+    .text-slate-500 { color: #64748b; }
+    .text-sky-300 { color: #7dd3fc; }
+    .text-sky-400 { color: #38bdf8; }
+    .text-emerald-300 { color: #6ee7b7; }
+    .text-emerald-400 { color: #34d399; }
+    .text-amber-300 { color: #fcd34d; }
+    .text-amber-400 { color: #fbbf24; }
+    .text-amber-400\/80 { color: rgba(251, 191, 36, 0.8); }
+    .text-cyan-200 { color: #a5f3fc; }
+    .text-cyan-300 { color: #67e8f9; }
+    .text-rose-300 { color: #fda4af; }
+
+    .bg-slate-700 { background-color: #334155; }
+    .bg-slate-800 { background-color: #1e293b; }
+    .bg-slate-900 { background-color: #0f172a; }
+    .bg-slate-900\/70 { background-color: rgba(15, 23, 42, 0.7); }
+    .bg-slate-950 { background-color: #020617; }
+    .bg-slate-950\/90 { background-color: rgba(2, 6, 23, 0.92); }
+    .bg-sky-500 { background-color: #0ea5e9; }
+    .bg-sky-500\/15 { background-color: rgba(14, 165, 233, 0.15); }
+    .bg-sky-500\/20 { background-color: rgba(14, 165, 233, 0.2); }
+    .bg-emerald-400 { background-color: #34d399; }
+    .bg-emerald-500\/20 { background-color: rgba(16, 185, 129, 0.2); }
+    .bg-amber-500\/20 { background-color: rgba(245, 158, 11, 0.2); }
+    .bg-cyan-500\/10 { background-color: rgba(6, 182, 212, 0.1); }
+    .bg-cyan-500\/15 { background-color: rgba(6, 182, 212, 0.15); }
+
+    .border { border: 1px solid var(--border); }
+    .border-2 { border: 2px solid var(--border); }
+    .border-b { border-bottom: 1px solid var(--border-solid); }
+    .border-slate-500 { border-color: #64748b; }
+    .border-slate-700 { border-color: #334155; }
+    .border-slate-800 { border-color: #1e293b; }
+    .border-slate-800\/80 { border-color: rgba(30, 41, 59, 0.8); }
+    .border-sky-400\/40 { border-color: rgba(56, 189, 248, 0.4); }
+    .border-emerald-200 { border-color: #a7f3d0; }
+    .border-emerald-400\/40 { border-color: rgba(52, 211, 153, 0.4); }
+    .border-emerald-400\/50 { border-color: rgba(52, 211, 153, 0.5); }
+    .border-amber-400\/40 { border-color: rgba(251, 191, 36, 0.4); }
+    .border-cyan-400\/30 { border-color: rgba(34, 211, 238, 0.3); }
+
+    .rounded-lg { border-radius: 0.5rem; }
+    .rounded-xl { border-radius: 0.75rem; }
+    .rounded-full { border-radius: 9999px; }
+    .overflow-hidden { overflow: hidden; }
+    .relative { position: relative; }
+    .absolute { position: absolute; }
+    .inset-0 { inset: 0; }
+    .sticky { position: sticky; }
+    .top-0 { top: 0; }
+    .z-20 { z-index: 20; }
+    .aspect-\[16\/10\] { aspect-ratio: 16 / 10; }
+    .blur-md { filter: blur(12px); }
+    .opacity-0 { opacity: 0; }
+    .shadow-sm { box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35); }
+    .transition { transition: all 0.15s ease; }
+    .transition-all { transition: all 0.2s ease; }
+    .transition-opacity { transition: opacity 0.2s ease; }
+    .duration-200 { transition-duration: 0.2s; }
+
+    button {
+      cursor: pointer;
+      font-family: inherit;
+      background: transparent;
+      border: none;
+      color: inherit;
+    }
+    button:hover {
+      filter: brightness(1.08);
+    }
+
+    h1, h2, h3, p { margin: 0; }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+    tbody tr {
+      border-top: 1px solid rgba(30, 41, 59, 0.8);
+    }
+
+    .glass-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(12px);
+      border-radius: 1rem;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      border-radius: 0.75rem;
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 8px;
+      border-radius: 9999px;
+      background: #1e293b;
+      outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: #38bdf8;
+      border: 3px solid #0f172a;
+      box-shadow: 0 0 12px rgba(56, 189, 248, 0.75);
+      cursor: pointer;
+      transition: transform 0.12s ease;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.12);
+    }
+    input[type="range"]::-moz-range-thumb {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: #38bdf8;
+      border: 3px solid #0f172a;
+      box-shadow: 0 0 12px rgba(56, 189, 248, 0.75);
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <header class="sticky top-0 z-20 border-b bg-slate-950/90">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+      <div>
+        <h1 class="text-lg sm:text-xl font-bold tracking-tight text-white">Symulator MOSFET</h1>
+      </div>
+      <nav class="flex flex-wrap gap-1.5" aria-label="Zakładki symulatora">
+        <button id="tab-mosfet" aria-selected="true" class="tab-btn px-3.5 py-2 rounded-lg text-sm font-semibold transition bg-sky-500 text-slate-950 shadow-sm">MOSFET</button>
+        <button id="tab-not" aria-selected="false" class="tab-btn px-3.5 py-2 rounded-lg text-sm font-semibold transition text-slate-300">NOT</button>
+        <button id="tab-or" aria-selected="false" class="tab-btn px-3.5 py-2 rounded-lg text-sm font-semibold transition text-slate-300">OR</button>
+        <button id="tab-and" aria-selected="false" class="tab-btn px-3.5 py-2 rounded-lg text-sm font-semibold transition text-slate-300">AND</button>
+        <button id="tab-xor" aria-selected="false" class="tab-btn px-3.5 py-2 rounded-lg text-sm font-semibold transition text-slate-300">XOR</button>
+        <button id="tab-adder" aria-selected="false" class="tab-btn px-3.5 py-2 rounded-lg text-sm font-semibold transition text-slate-300">Półsumator</button>
+        <button id="tab-nand" aria-selected="false" class="tab-btn px-3.5 py-2 rounded-lg text-sm font-semibold transition text-slate-300">NAND</button>
+        <button id="tab-nor" aria-selected="false" class="tab-btn px-3.5 py-2 rounded-lg text-sm font-semibold transition text-slate-300">NOR</button>
+        <button id="tab-sr" aria-selected="false" class="tab-btn px-3.5 py-2 rounded-lg text-sm font-semibold transition text-slate-300">Przerzutnik SR</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto w-full px-4 sm:px-6 py-5 space-y-5 flex-1">
+    <!-- Wspólny pasek wejść A / B dla bramek logicznych -->
+    <div id="logic-shared-bar" class="hidden glass-card p-4 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex flex-wrap items-center gap-3">
+        <button id="toggle-a" class="px-4 py-2 rounded-xl border border-slate-700 bg-slate-900 transition flex items-center gap-2.5">
+          <span class="text-xs uppercase tracking-wider text-slate-400">Wejście A</span>
+          <span id="state-a-label" class="mono font-bold text-slate-300">0 (0 V)</span>
+          <span id="pill-a" class="px-2.5 py-0.5 rounded-full text-xs font-bold mono bg-slate-800 text-slate-400">OFF</span>
+        </button>
+        <button id="toggle-b" class="px-4 py-2 rounded-xl border border-slate-700 bg-slate-900 transition flex items-center gap-2.5">
+          <span class="text-xs uppercase tracking-wider text-slate-400">Wejście B</span>
+          <span id="state-b-label" class="mono font-bold text-slate-300">0 (0 V)</span>
+          <span id="pill-b" class="px-2.5 py-0.5 rounded-full text-xs font-bold mono bg-slate-800 text-slate-400">OFF</span>
+        </button>
+      </div>
+      <div id="logic-output-pill" class="mono text-sm font-bold px-4 py-2 rounded-xl border bg-slate-800 text-slate-300 border-slate-700">
+        Y = 0
+      </div>
+    </div>
+
+    <!-- ==================== ZAKŁADKA 1: MOSFET ==================== -->
+    <section id="view-mosfet" class="space-y-5">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <div class="lg:col-span-7 glass-card p-5 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-lg font-bold text-white">Przekrój tranzystora MOSFET</h2>
+              <p class="text-xs text-slate-400">Reguluj napięcie bramki U<sub>GS</sub> i obserwuj powstawanie kanału oraz ruch elektronów (e⁻).</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <span id="regime-badge" class="mono text-xs px-3 py-1 rounded-full bg-slate-800 text-slate-300 border border-slate-700">Tryb: Zatkany (cut-off)</span>
+              <button id="reset-mosfet-btn" class="px-3 py-1 rounded-full text-xs font-semibold bg-slate-900 border border-slate-700 text-slate-300">Reset</button>
+            </div>
+          </div>
+
+          <div class="w-full aspect-[16/10] bg-slate-950 rounded-xl border border-slate-800 overflow-hidden">
+            <canvas id="mosfetCanvas"></canvas>
+          </div>
+
+          <p id="physics-explanation" class="text-xs text-slate-300 leading-relaxed p-3 rounded-xl bg-slate-900/70 border border-slate-800">
+            U<sub>GS</sub> &lt; V<sub>th</sub>: brak kanału inwersyjnego. Tranzystor działa jak otwarty wyłącznik, więc elektrony nie płyną między S a D.
+          </p>
+        </div>
+
+        <div class="lg:col-span-5 glass-card p-5 space-y-4">
+          <div class="grid grid-cols-3 gap-3">
+            <div class="p-3 rounded-xl bg-slate-950 border border-slate-800 text-center">
+              <div class="text-[11px] uppercase tracking-wider text-slate-400">Napięcie U<sub>DS</sub></div>
+              <div id="uds-readout" class="mono text-lg font-bold text-sky-300 mt-1">5.0 V</div>
+            </div>
+            <div class="p-3 rounded-xl bg-slate-950 border border-slate-800 text-center">
+              <div class="text-[11px] uppercase tracking-wider text-slate-400">Prąd I<sub>D</sub></div>
+              <div id="id-readout" class="mono text-lg font-bold text-emerald-300 mt-1">0.0 mA</div>
+              <div id="id-subtext" class="text-[11px] text-slate-500">Kanał zamknięty</div>
+            </div>
+            <div class="p-3 rounded-xl bg-slate-950 border border-slate-800 text-center">
+              <div class="text-[11px] uppercase tracking-wider text-slate-400">Stan</div>
+              <div id="logic-state-badge" class="mt-1 inline-flex items-center justify-center w-12 h-12 rounded-xl font-bold text-2xl mono bg-slate-800 text-slate-400 border border-slate-700">0</div>
+            </div>
+          </div>
+
+          <div class="flex items-center justify-between p-3 rounded-xl bg-slate-950 border border-slate-800">
+            <div class="flex items-center gap-3">
+              <div class="relative flex items-center justify-center w-10 h-10">
+                <div id="led-glow" class="absolute inset-0 rounded-full bg-emerald-400 blur-md opacity-0 transition-opacity"></div>
+                <div id="led-bulb" class="relative w-9 h-9 rounded-full bg-slate-700 border-2 border-slate-500 flex items-center justify-center transition-all duration-200"></div>
+              </div>
+              <div>
+                <div class="text-xs font-semibold text-white">Kontrolka LED</div>
+                <div id="led-status" class="text-xs text-slate-400 mono">Zgaszona</div>
+              </div>
+            </div>
+            <div class="text-right">
+              <div class="text-[11px] text-slate-400">Wysterowanie</div>
+              <div id="id-bar-mini" class="mono text-sm font-bold text-sky-300">0%</div>
+            </div>
+          </div>
+
+          <div class="space-y-4">
+            <div class="space-y-2">
+              <div class="flex justify-between text-sm">
+                <label for="ugs-slider" class="font-medium text-slate-300">Napięcie bramka–źródło U<sub>GS</sub></label>
+                <span id="ugs-value" class="mono font-bold text-amber-300">0.0 V</span>
+              </div>
+              <input id="ugs-slider" type="range" min="0" max="8" step="0.1" value="0" class="w-full" />
+              <div class="flex justify-between text-[11px] text-slate-500 mono">
+                <span>0 V</span>
+                <span class="text-amber-400/80">V_th = 2.5 V</span>
+                <span>8 V</span>
+              </div>
+            </div>
+
+            <div class="space-y-2">
+              <div class="flex justify-between text-sm">
+                <label for="uds-slider" class="font-medium text-slate-300">Napięcie dren–źródło U<sub>DS</sub></label>
+                <span id="uds-value" class="mono font-bold text-sky-300">5.0 V</span>
+              </div>
+              <input id="uds-slider" type="range" min="0" max="10" step="0.1" value="5" class="w-full" />
+              <div class="flex justify-between text-[11px] text-slate-500 mono">
+                <span>0 V</span>
+                <span>5 V</span>
+                <span>10 V</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="space-y-2">
+            <div class="text-xs font-semibold uppercase tracking-wider text-slate-400">Tryby pracy (presety)</div>
+            <div class="grid grid-cols-3 gap-2">
+              <button data-preset="cutoff" class="preset-btn py-2 px-2 rounded-lg text-xs font-semibold bg-slate-900 border border-slate-700 text-slate-300 transition">Zatkany</button>
+              <button data-preset="linear" class="preset-btn py-2 px-2 rounded-lg text-xs font-semibold bg-slate-900 border border-slate-700 text-sky-300 transition">Liniowy</button>
+              <button data-preset="saturation" class="preset-btn py-2 px-2 rounded-lg text-xs font-semibold bg-slate-900 border border-slate-700 text-emerald-300 transition">Nasycenie</button>
+            </div>
+          </div>
+
+          <div class="p-3 rounded-xl bg-cyan-500/10 border border-cyan-400/30 text-xs text-cyan-200">
+            Animacja pokazuje rzeczywisty ruch <span class="font-semibold">elektronów (e⁻)</span> od źródła S do drenu D.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== ZAKŁADKA 2: BRAMKA NOT ==================== -->
+    <section id="view-not" class="hidden space-y-5">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <div class="lg:col-span-7 glass-card p-5 space-y-4">
+          <div>
+            <h2 class="text-lg font-bold text-white">Bramka NOT</h2>
+            <p class="text-xs text-slate-400">
+              Gdy A = 1, tranzystor T<sub>1</sub> otwiera kanał i ściąga wyjście Y do masy (GND → Y = 0). Gdy A = 0, wyjście Y zostaje na +5V (Y = 1).
+            </p>
+          </div>
+          <div class="w-full aspect-[16/10] bg-slate-950 rounded-xl border border-slate-800 overflow-hidden">
+            <canvas id="notCanvas"></canvas>
+          </div>
+        </div>
+
+        <div class="lg:col-span-5 glass-card p-5 space-y-4">
+          <h3 class="text-base font-bold text-white">Tabela prawdy (Y = ¬A)</h3>
+          <div class="overflow-hidden rounded-xl border border-slate-800">
+            <table class="w-full text-sm mono">
+              <thead class="bg-slate-900 text-slate-400 text-xs">
+                <tr>
+                  <th class="py-2.5 px-4 text-center">A</th>
+                  <th class="py-2.5 px-4 text-center">Y = NOT A</th>
+                </tr>
+              </thead>
+              <tbody id="truth-table-not">
+                <tr data-row="0"><td class="py-2.5 px-4 text-center">0</td><td class="py-2.5 px-4 text-center font-bold text-emerald-400">1</td></tr>
+                <tr data-row="1"><td class="py-2.5 px-4 text-center">1</td><td class="py-2.5 px-4 text-center font-bold text-slate-400">0</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="text-xs text-slate-300 leading-relaxed">
+            Zeszyt: to najprostsza bramka logiczna z jednym tranzystorem MOSFET – otwarty tranzystor ściąga wyjście do 0, a zamknięty zostawia je w stanie 1.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== ZAKŁADKA 3: BRAMKA OR ==================== -->
+    <section id="view-or" class="hidden space-y-5">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <div class="lg:col-span-7 glass-card p-5 space-y-4">
+          <div>
+            <h2 class="text-lg font-bold text-white">Bramka OR</h2>
+            <p class="text-xs text-slate-400">
+              Wystarczy A = 1 lub B = 1, aby połączyć +5V z wyjściem Y. Dla (0, 0) oba tranzystory są zamknięte i Y = 0.
+            </p>
+          </div>
+          <div class="w-full aspect-[16/10] bg-slate-950 rounded-xl border border-slate-800 overflow-hidden">
+            <canvas id="orCanvas"></canvas>
+          </div>
+        </div>
+
+        <div class="lg:col-span-5 glass-card p-5 space-y-4">
+          <h3 class="text-base font-bold text-white">Tabela prawdy (Y = A + B)</h3>
+          <div class="overflow-hidden rounded-xl border border-slate-800">
+            <table class="w-full text-sm mono">
+              <thead class="bg-slate-900 text-slate-400 text-xs">
+                <tr>
+                  <th class="py-2.5 px-4 text-center">A</th>
+                  <th class="py-2.5 px-4 text-center">B</th>
+                  <th class="py-2.5 px-4 text-center">Y = A OR B</th>
+                </tr>
+              </thead>
+              <tbody id="truth-table-or">
+                <tr data-row="0,0"><td class="py-2.5 px-4 text-center">0</td><td class="py-2.5 px-4 text-center">0</td><td class="py-2.5 px-4 text-center font-bold text-slate-400">0</td></tr>
+                <tr data-row="0,1"><td class="py-2.5 px-4 text-center">0</td><td class="py-2.5 px-4 text-center">1</td><td class="py-2.5 px-4 text-center font-bold text-emerald-400">1</td></tr>
+                <tr data-row="1,0"><td class="py-2.5 px-4 text-center">1</td><td class="py-2.5 px-4 text-center">0</td><td class="py-2.5 px-4 text-center font-bold text-emerald-400">1</td></tr>
+                <tr data-row="1,1"><td class="py-2.5 px-4 text-center">1</td><td class="py-2.5 px-4 text-center">1</td><td class="py-2.5 px-4 text-center font-bold text-emerald-400">1</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="text-xs text-slate-300 leading-relaxed">
+            Zeszyt: równoległe MOSFET-y (sterowane <span class="mono">U<sub>GS</sub></span>, brak prądu w bramce przez izolator) działają jak „zawór lub”.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== ZAKŁADKA 4: BRAMKA AND ==================== -->
+    <section id="view-and" class="hidden space-y-5">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <div class="lg:col-span-7 glass-card p-5 space-y-4">
+          <div>
+            <h2 class="text-lg font-bold text-white">Bramka AND</h2>
+            <p class="text-xs text-slate-400">
+              Elektrony i sygnał +5V przejdą na wyjście Y dopiero wtedy, gdy <span class="text-sky-300 font-semibold">oba</span> tranzystory T<sub>1</sub> i T<sub>2</sub> są otwarte.
+            </p>
+          </div>
+          <div class="w-full aspect-[16/10] bg-slate-950 rounded-xl border border-slate-800 overflow-hidden">
+            <canvas id="andCanvas"></canvas>
+          </div>
+        </div>
+
+        <div class="lg:col-span-5 glass-card p-5 space-y-4">
+          <h3 class="text-base font-bold text-white">Tabela prawdy (Y = A · B)</h3>
+          <div class="overflow-hidden rounded-xl border border-slate-800">
+            <table class="w-full text-sm mono">
+              <thead class="bg-slate-900 text-slate-400 text-xs">
+                <tr>
+                  <th class="py-2.5 px-4 text-center">A</th>
+                  <th class="py-2.5 px-4 text-center">B</th>
+                  <th class="py-2.5 px-4 text-center">Y = A AND B</th>
+                </tr>
+              </thead>
+              <tbody id="truth-table-and">
+                <tr data-row="0,0"><td class="py-2.5 px-4 text-center">0</td><td class="py-2.5 px-4 text-center">0</td><td class="py-2.5 px-4 text-center font-bold text-slate-400">0</td></tr>
+                <tr data-row="0,1"><td class="py-2.5 px-4 text-center">0</td><td class="py-2.5 px-4 text-center">1</td><td class="py-2.5 px-4 text-center font-bold text-slate-400">0</td></tr>
+                <tr data-row="1,0"><td class="py-2.5 px-4 text-center">1</td><td class="py-2.5 px-4 text-center">0</td><td class="py-2.5 px-4 text-center font-bold text-slate-400">0</td></tr>
+                <tr data-row="1,1"><td class="py-2.5 px-4 text-center">1</td><td class="py-2.5 px-4 text-center">1</td><td class="py-2.5 px-4 text-center font-bold text-emerald-400">1</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="text-xs text-slate-300 leading-relaxed">
+            Zeszyt: połączenie szeregowe S–D wymusza jednoczesne utworzenie kanałów inwersyjnych w obu MOSFET-ach.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== ZAKŁADKA 5: BRAMKA XOR ==================== -->
+    <section id="view-xor" class="hidden space-y-5">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <div class="lg:col-span-7 glass-card p-5 space-y-4">
+          <div>
+            <h2 class="text-lg font-bold text-white">Bramka XOR – (A OR B) AND NOT(A AND B)</h2>
+            <p class="text-xs text-slate-400">
+              Wyjście Y = 1 tylko wtedy, gdy wejścia A i B są <span class="text-amber-300 font-semibold">różne</span>. Aktywne ścieżki podświetlają się na żywo.
+            </p>
+          </div>
+          <div class="w-full aspect-[16/10] bg-slate-950 rounded-xl border border-slate-800 overflow-hidden">
+            <canvas id="xorCanvas"></canvas>
+          </div>
+        </div>
+
+        <div class="lg:col-span-5 glass-card p-5 space-y-4">
+          <h3 class="text-base font-bold text-white">Tabela prawdy (Y = A ⊕ B)</h3>
+          <div class="overflow-hidden rounded-xl border border-slate-800">
+            <table class="w-full text-sm mono">
+              <thead class="bg-slate-900 text-slate-400 text-xs">
+                <tr>
+                  <th class="py-2.5 px-4 text-center">A</th>
+                  <th class="py-2.5 px-4 text-center">B</th>
+                  <th class="py-2.5 px-4 text-center">Y = A XOR B</th>
+                </tr>
+              </thead>
+              <tbody id="truth-table-xor">
+                <tr data-row="0,0"><td class="py-2.5 px-4 text-center">0</td><td class="py-2.5 px-4 text-center">0</td><td class="py-2.5 px-4 text-center font-bold text-slate-400">0</td></tr>
+                <tr data-row="0,1"><td class="py-2.5 px-4 text-center">0</td><td class="py-2.5 px-4 text-center">1</td><td class="py-2.5 px-4 text-center font-bold text-emerald-400">1</td></tr>
+                <tr data-row="1,0"><td class="py-2.5 px-4 text-center">1</td><td class="py-2.5 px-4 text-center">0</td><td class="py-2.5 px-4 text-center font-bold text-emerald-400">1</td></tr>
+                <tr data-row="1,1"><td class="py-2.5 px-4 text-center">1</td><td class="py-2.5 px-4 text-center">1</td><td class="py-2.5 px-4 text-center font-bold text-slate-400">0</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div id="xor-live-terms" class="p-3.5 rounded-xl bg-slate-950 border border-slate-800 text-xs mono text-slate-300 space-y-1">
+            <div>OR = 0, AND = 0, NOT(AND) = 1</div>
+            <div class="text-emerald-300 font-bold">Wynik: Y = 0</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== ZAKŁADKA 6: PÓŁSUMATOR ==================== -->
+    <section id="view-adder" class="hidden space-y-5">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <div class="lg:col-span-7 glass-card p-5 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-lg font-bold text-white">Półsumator – dodawanie 1-bitowe</h2>
+              <p class="text-xs text-slate-400">
+                Równoległe wyjścia: <span class="text-sky-300 font-semibold">S = A XOR B</span> (suma) oraz <span class="text-amber-300 font-semibold">C = A AND B</span> (przeniesienie).
+              </p>
+            </div>
+            <div id="adder-summary-badge" class="mono text-sm font-bold px-3.5 py-1.5 rounded-xl bg-sky-500/15 text-sky-300 border border-sky-400/40">
+              0 + 0 = 00₂ = 0
+            </div>
+          </div>
+          <div class="w-full aspect-[16/10] bg-slate-950 rounded-xl border border-slate-800 overflow-hidden">
+            <canvas id="adderCanvas"></canvas>
+          </div>
+        </div>
+
+        <div class="lg:col-span-5 glass-card p-5 space-y-4">
+          <h3 class="text-base font-bold text-white">Tabela prawdy półsumatora</h3>
+          <div class="overflow-hidden rounded-xl border border-slate-800">
+            <table class="w-full text-sm mono">
+              <thead class="bg-slate-900 text-slate-400 text-xs">
+                <tr>
+                  <th class="py-2 px-3 text-center">A</th>
+                  <th class="py-2 px-3 text-center">B</th>
+                  <th class="py-2 px-3 text-center">C (AND)</th>
+                  <th class="py-2 px-3 text-center">S (XOR)</th>
+                  <th class="py-2 px-3 text-center">Wynik</th>
+                </tr>
+              </thead>
+              <tbody id="truth-table-adder">
+                <tr data-row="0,0"><td class="py-2 px-3 text-center">0</td><td class="py-2 px-3 text-center">0</td><td class="py-2 px-3 text-center">0</td><td class="py-2 px-3 text-center">0</td><td class="py-2 px-3 text-center">00₂ (0)</td></tr>
+                <tr data-row="0,1"><td class="py-2 px-3 text-center">0</td><td class="py-2 px-3 text-center">1</td><td class="py-2 px-3 text-center">0</td><td class="py-2 px-3 text-center">1</td><td class="py-2 px-3 text-center">01₂ (1)</td></tr>
+                <tr data-row="1,0"><td class="py-2 px-3 text-center">1</td><td class="py-2 px-3 text-center">0</td><td class="py-2 px-3 text-center">0</td><td class="py-2 px-3 text-center">1</td><td class="py-2 px-3 text-center">01₂ (1)</td></tr>
+                <tr data-row="1,1"><td class="py-2 px-3 text-center">1</td><td class="py-2 px-3 text-center">1</td><td class="py-2 px-3 text-center text-amber-300 font-bold">1</td><td class="py-2 px-3 text-center">0</td><td class="py-2 px-3 text-center text-emerald-300 font-bold">10₂ (2)</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="text-xs text-slate-300 leading-relaxed">
+            Dla <span class="mono text-white">1 + 1</span> otrzymujemy <span class="mono text-emerald-300">10₂ = 2</span>: suma <span class="mono">S = 0</span> i przeniesienie <span class="mono">C = 1</span>.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== ZAKŁADKA 7: BRAMKA NAND ==================== -->
+    <section id="view-nand" class="hidden space-y-5">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <div class="lg:col-span-7 glass-card p-5 space-y-4">
+          <div>
+            <h2 class="text-lg font-bold text-white">Bramka NAND</h2>
+            <p class="text-xs text-slate-400">
+              Wyjście Y = 0 tylko wtedy, gdy <span class="text-sky-300 font-semibold">oba</span> tranzystory T<sub>1</sub> i T<sub>2</sub> przewodzą i zwierają Y do masy (GND).
+            </p>
+          </div>
+          <div class="w-full aspect-[16/10] bg-slate-950 rounded-xl border border-slate-800 overflow-hidden">
+            <canvas id="nandCanvas"></canvas>
+          </div>
+        </div>
+
+        <div class="lg:col-span-5 glass-card p-5 space-y-4">
+          <h3 class="text-base font-bold text-white">Tabela prawdy (Y = ¬(A · B))</h3>
+          <div class="overflow-hidden rounded-xl border border-slate-800">
+            <table class="w-full text-sm mono">
+              <thead class="bg-slate-900 text-slate-400 text-xs">
+                <tr>
+                  <th class="py-2.5 px-4 text-center">A</th>
+                  <th class="py-2.5 px-4 text-center">B</th>
+                  <th class="py-2.5 px-4 text-center">Y = NAND</th>
+                </tr>
+              </thead>
+              <tbody id="truth-table-nand">
+                <tr data-row="0,0"><td class="py-2.5 px-4 text-center">0</td><td class="py-2.5 px-4 text-center">0</td><td class="py-2.5 px-4 text-center font-bold text-emerald-400">1</td></tr>
+                <tr data-row="0,1"><td class="py-2.5 px-4 text-center">0</td><td class="py-2.5 px-4 text-center">1</td><td class="py-2.5 px-4 text-center font-bold text-emerald-400">1</td></tr>
+                <tr data-row="1,0"><td class="py-2.5 px-4 text-center">1</td><td class="py-2.5 px-4 text-center">0</td><td class="py-2.5 px-4 text-center font-bold text-emerald-400">1</td></tr>
+                <tr data-row="1,1"><td class="py-2.5 px-4 text-center">1</td><td class="py-2.5 px-4 text-center">1</td><td class="py-2.5 px-4 text-center font-bold text-slate-400">0</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="text-xs text-slate-300 leading-relaxed">
+            Ciekawostka informatyczna: z samych bramek <span class="mono text-sky-300">NAND</span> można zbudować cały procesor, a pamięci w dyskach SSD nazywają się <span class="mono text-amber-300">NAND Flash</span>.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== ZAKŁADKA 8: BRAMKA NOR ==================== -->
+    <section id="view-nor" class="hidden space-y-5">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <div class="lg:col-span-7 glass-card p-5 space-y-4">
+          <div>
+            <h2 class="text-lg font-bold text-white">Bramka NOR</h2>
+            <p class="text-xs text-slate-400">
+              Wystarczy A = 1 lub B = 1, aby zewrzeć wyjście Y do masy (GND → Y = 0). Stan 1 pojawia się tylko dla (0, 0).
+            </p>
+          </div>
+          <div class="w-full aspect-[16/10] bg-slate-950 rounded-xl border border-slate-800 overflow-hidden">
+            <canvas id="norCanvas"></canvas>
+          </div>
+        </div>
+
+        <div class="lg:col-span-5 glass-card p-5 space-y-4">
+          <h3 class="text-base font-bold text-white">Tabela prawdy (Y = ¬(A + B))</h3>
+          <div class="overflow-hidden rounded-xl border border-slate-800">
+            <table class="w-full text-sm mono">
+              <thead class="bg-slate-900 text-slate-400 text-xs">
+                <tr>
+                  <th class="py-2.5 px-4 text-center">A</th>
+                  <th class="py-2.5 px-4 text-center">B</th>
+                  <th class="py-2.5 px-4 text-center">Y = NOR</th>
+                </tr>
+              </thead>
+              <tbody id="truth-table-nor">
+                <tr data-row="0,0"><td class="py-2.5 px-4 text-center">0</td><td class="py-2.5 px-4 text-center">0</td><td class="py-2.5 px-4 text-center font-bold text-emerald-400">1</td></tr>
+                <tr data-row="0,1"><td class="py-2.5 px-4 text-center">0</td><td class="py-2.5 px-4 text-center">1</td><td class="py-2.5 px-4 text-center font-bold text-slate-400">0</td></tr>
+                <tr data-row="1,0"><td class="py-2.5 px-4 text-center">1</td><td class="py-2.5 px-4 text-center">0</td><td class="py-2.5 px-4 text-center font-bold text-slate-400">0</td></tr>
+                <tr data-row="1,1"><td class="py-2.5 px-4 text-center">1</td><td class="py-2.5 px-4 text-center">1</td><td class="py-2.5 px-4 text-center font-bold text-slate-400">0</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="text-xs text-slate-300 leading-relaxed">
+            Prawo De Morgana: <span class="mono text-amber-300">¬(A + B) = (¬A) · (¬B)</span>. Z dwóch bramek NOR zbudujesz najprostszą komórkę pamięci (przerzutnik SR).
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== ZAKŁADKA 9: PRZERZUTNIK SR (PAMIĘĆ 1 BIT) ==================== -->
+    <section id="view-sr" class="hidden space-y-5">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <div class="lg:col-span-7 glass-card p-5 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-lg font-bold text-white">Przerzutnik – pamięć 1 bit</h2>
+              <p class="text-xs text-slate-400">
+                Wyjście jednej bramki wraca na wejście drugiej (sprzężenie zwrotne). Układ pamięta stan <span class="text-emerald-300 font-semibold">Q</span> nawet po wyłączeniu S i R.
+              </p>
+            </div>
+            <div id="sr-status-badge" class="mono text-xs px-3 py-1.5 rounded-xl bg-slate-800 text-slate-300 border border-slate-700">
+              Pamięć: Q = 0
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-3">
+            <button id="toggle-s" class="px-4 py-2 rounded-xl border border-slate-700 bg-slate-900 transition flex items-center gap-2.5">
+              <span class="text-xs uppercase tracking-wider text-slate-400">S (Set – ustaw 1)</span>
+              <span id="state-s-label" class="mono font-bold text-slate-300">0</span>
+            </button>
+            <button id="toggle-r" class="px-4 py-2 rounded-xl border border-slate-700 bg-slate-900 transition flex items-center gap-2.5">
+              <span class="text-xs uppercase tracking-wider text-slate-400">R (Reset – wyzeruj 0)</span>
+              <span id="state-r-label" class="mono font-bold text-slate-300">0</span>
+            </button>
+          </div>
+
+          <div class="w-full aspect-[16/10] bg-slate-950 rounded-xl border border-slate-800 overflow-hidden">
+            <canvas id="srCanvas"></canvas>
+          </div>
+        </div>
+
+        <div class="lg:col-span-5 glass-card p-5 space-y-4">
+          <h3 class="text-base font-bold text-white">Tabela stanów przerzutnika SR</h3>
+          <div class="overflow-hidden rounded-xl border border-slate-800">
+            <table class="w-full text-sm mono">
+              <thead class="bg-slate-900 text-slate-400 text-xs">
+                <tr>
+                  <th class="py-2 px-3 text-center">S</th>
+                  <th class="py-2 px-3 text-center">R</th>
+                  <th class="py-2 px-3 text-center">Q</th>
+                  <th class="py-2 px-3 text-center">¬Q</th>
+                  <th class="py-2 px-3 text-center">Działanie</th>
+                </tr>
+              </thead>
+              <tbody id="truth-table-sr">
+                <tr data-row="0,0"><td class="py-2 px-3 text-center">0</td><td class="py-2 px-3 text-center">0</td><td class="py-2 px-3 text-center">Q</td><td class="py-2 px-3 text-center">¬Q</td><td class="py-2 px-3 text-center text-sky-300">Pamiętaj</td></tr>
+                <tr data-row="1,0"><td class="py-2 px-3 text-center">1</td><td class="py-2 px-3 text-center">0</td><td class="py-2 px-3 text-center font-bold text-emerald-400">1</td><td class="py-2 px-3 text-center">0</td><td class="py-2 px-3 text-center text-emerald-300">Ustaw (Set)</td></tr>
+                <tr data-row="0,1"><td class="py-2 px-3 text-center">0</td><td class="py-2 px-3 text-center">1</td><td class="py-2 px-3 text-center font-bold text-slate-400">0</td><td class="py-2 px-3 text-center">1</td><td class="py-2 px-3 text-center text-rose-300">Wyzeruj (Reset)</td></tr>
+                <tr data-row="1,1"><td class="py-2 px-3 text-center">1</td><td class="py-2 px-3 text-center">1</td><td class="py-2 px-3 text-center text-amber-400">0</td><td class="py-2 px-3 text-center text-amber-400">0</td><td class="py-2 px-3 text-center text-amber-300">Zabroniony</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="text-xs text-slate-300 leading-relaxed">
+            Spróbuj kliknąć: <span class="mono text-emerald-300">S=1</span> (zapala Q), potem wróć do <span class="mono text-sky-300">S=0, R=0</span> — zobaczysz, że bit <span class="mono">1</span> zostaje zapamiętany! Tak działają rejestry procesora i pamięć SRAM.
+          </p>
+        </div>
+      </div>
+    </section>
+	<center>
+		&copy; Wacław Libront * Bobowa 2026
+	</center>
+  </main>
+
+  <script>
+    (function () {
+      const V_TH = 2.5;
+      const state = {
+        ugs: 0.0,
+        uds: 5.0,
+        activeTab: 'mosfet',
+        inputA: false,
+        inputB: false,
+        srS: false,
+        srR: false,
+        srQ: false,
+      };
+
+      const mosfetCanvas = document.getElementById('mosfetCanvas');
+      const mosfetCtx = mosfetCanvas.getContext('2d');
+      const notCanvas = document.getElementById('notCanvas');
+      const notCtx = notCanvas.getContext('2d');
+      const orCanvas = document.getElementById('orCanvas');
+      const orCtx = orCanvas.getContext('2d');
+      const andCanvas = document.getElementById('andCanvas');
+      const andCtx = andCanvas.getContext('2d');
+      const xorCanvas = document.getElementById('xorCanvas');
+      const xorCtx = xorCanvas.getContext('2d');
+      const adderCanvas = document.getElementById('adderCanvas');
+      const adderCtx = adderCanvas.getContext('2d');
+      const nandCanvas = document.getElementById('nandCanvas');
+      const nandCtx = nandCanvas.getContext('2d');
+      const norCanvas = document.getElementById('norCanvas');
+      const norCtx = norCanvas.getContext('2d');
+      const srCanvas = document.getElementById('srCanvas');
+      const srCtx = srCanvas.getContext('2d');
+
+      const ugsSlider = document.getElementById('ugs-slider');
+      const udsSlider = document.getElementById('uds-slider');
+      const ugsValue = document.getElementById('ugs-value');
+      const udsValue = document.getElementById('uds-value');
+      const udsReadout = document.getElementById('uds-readout');
+      const idReadout = document.getElementById('id-readout');
+      const idSubtext = document.getElementById('id-subtext');
+      const idBarMini = document.getElementById('id-bar-mini');
+      const regimeBadge = document.getElementById('regime-badge');
+      const logicStateBadge = document.getElementById('logic-state-badge');
+      const ledGlow = document.getElementById('led-glow');
+      const ledBulb = document.getElementById('led-bulb');
+      const ledStatus = document.getElementById('led-status');
+      const physicsExplanation = document.getElementById('physics-explanation');
+      const resetMosfetBtn = document.getElementById('reset-mosfet-btn');
+
+      const toggleA = document.getElementById('toggle-a');
+      const toggleB = document.getElementById('toggle-b');
+      const stateALabel = document.getElementById('state-a-label');
+      const stateBLabel = document.getElementById('state-b-label');
+      const pillA = document.getElementById('pill-a');
+      const pillB = document.getElementById('pill-b');
+
+      const logicSharedBar = document.getElementById('logic-shared-bar');
+      const logicOutputPill = document.getElementById('logic-output-pill');
+      const xorLiveTerms = document.getElementById('xor-live-terms');
+      const adderSummaryBadge = document.getElementById('adder-summary-badge');
+      const toggleS = document.getElementById('toggle-s');
+      const toggleR = document.getElementById('toggle-r');
+      const stateSLabel = document.getElementById('state-s-label');
+      const stateRLabel = document.getElementById('state-r-label');
+      const srStatusBadge = document.getElementById('sr-status-badge');
+
+      const tabConfig = [
+        { id: 'mosfet', btn: document.getElementById('tab-mosfet'), view: document.getElementById('view-mosfet') },
+        { id: 'not',    btn: document.getElementById('tab-not'),    view: document.getElementById('view-not') },
+        { id: 'or',     btn: document.getElementById('tab-or'),     view: document.getElementById('view-or') },
+        { id: 'and',    btn: document.getElementById('tab-and'),    view: document.getElementById('view-and') },
+        { id: 'xor',    btn: document.getElementById('tab-xor'),    view: document.getElementById('view-xor') },
+        { id: 'adder',  btn: document.getElementById('tab-adder'),  view: document.getElementById('view-adder') },
+        { id: 'nand',   btn: document.getElementById('tab-nand'),   view: document.getElementById('view-nand') },
+        { id: 'nor',    btn: document.getElementById('tab-nor'),    view: document.getElementById('view-nor') },
+        { id: 'sr',     btn: document.getElementById('tab-sr'),     view: document.getElementById('view-sr') },
+      ];
+
+      const mosfetParticles = Array.from({ length: 28 }, (_, i) => ({
+        t: i / 28,
+        yOffset: (Math.random() - 0.5) * 14,
+      }));
+      const orParticlesOut = Array.from({ length: 12 }, (_, i) => ({ t: i / 12 }));
+
+      function computeMosfet(ugs, uds) {
+        if (ugs < V_TH || uds <= 0.01) {
+          return {
+            id: 0,
+            regime: ugs < V_TH ? 'cutoff' : 'linear',
+            label: ugs < V_TH ? 'Tryb: Zatkany (cut-off)' : 'Tryb: Brak napięcia U_DS',
+          };
+        }
+        const vov = ugs - V_TH;
+        const k = 1.6;
+        if (uds < vov) {
+          const id = k * (vov * uds - 0.5 * uds * uds);
+          return { id: Math.min(id, 45), regime: 'linear', label: 'Tryb: Wzmacnianie (liniowy / omowy)' };
+        }
+        const id = 0.5 * k * vov * vov;
+        return { id: Math.min(id, 45), regime: 'saturation', label: 'Tryb: Nasycenie (saturacja)' };
+      }
+
+      function roundRect(ctx, x, y, w, h, r) {
+        const radius = Math.min(r, w / 2, h / 2);
+        ctx.beginPath();
+        ctx.moveTo(x + radius, y);
+        ctx.arcTo(x + w, y, x + w, y + h, radius);
+        ctx.arcTo(x + w, y + h, x, y + h, radius);
+        ctx.arcTo(x, y + h, x, y, radius);
+        ctx.arcTo(x, y, x + w, y, radius);
+        ctx.closePath();
+      }
+
+      function drawDot(ctx, x, y, color) {
+        ctx.save();
+        ctx.fillStyle = color;
+        ctx.shadowColor = color;
+        ctx.shadowBlur = 8;
+        ctx.beginPath();
+        ctx.arc(x, y, 4.2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      function resizeCanvases() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        [mosfetCanvas, notCanvas, orCanvas, andCanvas, xorCanvas, adderCanvas, nandCanvas, norCanvas, srCanvas].forEach((canvas) => {
+          const rect = canvas.getBoundingClientRect();
+          if (rect.width === 0 || rect.height === 0) return;
+          canvas.width = Math.round(rect.width * dpr);
+          canvas.height = Math.round(rect.height * dpr);
+          const ctx = canvas.getContext('2d');
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        });
+      }
+
+      function highlightTable(tbodyId, key) {
+        document.querySelectorAll(`#${tbodyId} tr`).forEach((tr) => {
+          tr.className = tr.dataset.row === key ? 'bg-sky-500/15 text-white font-semibold' : 'text-slate-300';
+        });
+      }
+
+      function setActiveTab(tabId) {
+        state.activeTab = tabId;
+        tabConfig.forEach(({ id, btn, view }) => {
+          const active = id === tabId;
+          view.classList.toggle('hidden', !active);
+          btn.setAttribute('aria-selected', String(active));
+          btn.className =
+            'tab-btn px-3.5 py-2 rounded-lg text-sm font-semibold transition ' +
+            (active ? 'bg-sky-500 text-slate-950 shadow-sm' : 'text-slate-300');
+        });
+        logicSharedBar.classList.toggle('hidden', tabId === 'mosfet' || tabId === 'sr');
+        toggleB.classList.toggle('hidden', tabId === 'not');
+        resizeCanvases();
+        syncUI();
+      }
+
+      function syncUI() {
+        const model = computeMosfet(state.ugs, state.uds);
+        const pct = Math.round(Math.min(100, (model.id / 45) * 100));
+        const isOn = model.id > 0.2;
+
+        ugsValue.textContent = `${state.ugs.toFixed(1)} V`;
+        udsValue.textContent = `${state.uds.toFixed(1)} V`;
+        udsReadout.textContent = `${state.uds.toFixed(1)} V`;
+        idReadout.textContent = `${model.id.toFixed(1)} mA`;
+        idBarMini.textContent = `${pct}%`;
+        regimeBadge.textContent = model.label;
+
+        if (state.ugs < V_TH) {
+          regimeBadge.className = 'mono text-xs px-3 py-1 rounded-full bg-slate-800 text-slate-300 border border-slate-700';
+          physicsExplanation.innerHTML = 'U<sub>GS</sub> &lt; V<sub>th</sub>: brak kanału inwersyjnego. Tranzystor działa jak otwarty wyłącznik, więc elektrony nie płyną między S a D.';
+          idSubtext.textContent = 'Kanał zamknięty (brak przepływu)';
+        } else if (model.regime === 'linear') {
+          regimeBadge.className = 'mono text-xs px-3 py-1 rounded-full bg-sky-500/20 text-sky-300 border border-sky-400/40';
+          physicsExplanation.innerHTML = 'Kanał inwersyjny jest otwarty i łączy źródło S z drenem D. Wzrost U<sub>DS</sub> lub U<sub>GS</sub> zwiększa natężenie prądu I<sub>D</sub>.';
+          idSubtext.textContent = 'Obwód zamknięty przez kanał';
+        } else {
+          regimeBadge.className = 'mono text-xs px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/40';
+          physicsExplanation.innerHTML = 'Kanał przy drenie jest przewężony (nasycenie). Prąd I<sub>D</sub> zależy głównie od napięcia bramki U<sub>GS</sub>.';
+          idSubtext.textContent = 'Stan nasycenia (prąd ustabilizowany)';
+        }
+
+        logicStateBadge.textContent = isOn ? '1' : '0';
+        logicStateBadge.className = isOn
+          ? 'mt-1 inline-flex items-center justify-center w-12 h-12 rounded-xl font-bold text-2xl mono bg-emerald-500/20 text-emerald-300 border border-emerald-400/50'
+          : 'mt-1 inline-flex items-center justify-center w-12 h-12 rounded-xl font-bold text-2xl mono bg-slate-800 text-slate-400 border border-slate-700';
+
+        ledGlow.style.opacity = isOn ? String(Math.min(1, 0.2 + pct / 100)) : '0';
+        ledBulb.className = isOn
+          ? 'relative w-9 h-9 rounded-full bg-emerald-400 border-2 border-emerald-200 flex items-center justify-center transition-all duration-200'
+          : 'relative w-9 h-9 rounded-full bg-slate-700 border-2 border-slate-500 flex items-center justify-center transition-all duration-200';
+        ledStatus.textContent = isOn ? `Świeci (${pct}%)` : 'Zgaszona';
+
+        const a = state.inputA ? 1 : 0;
+        const b = state.inputB ? 1 : 0;
+        const key = `${a},${b}`;
+
+        stateALabel.textContent = a ? '1 (+5 V)' : '0 (0 V)';
+        stateBLabel.textContent = b ? '1 (+5 V)' : '0 (0 V)';
+        pillA.textContent = a ? 'ON' : 'OFF';
+        pillB.textContent = b ? 'ON' : 'OFF';
+        pillA.className = `px-2.5 py-0.5 rounded-full text-xs font-bold mono ${a ? 'bg-emerald-500/20 text-emerald-300' : 'bg-slate-800 text-slate-400'}`;
+        pillB.className = `px-2.5 py-0.5 rounded-full text-xs font-bold mono ${b ? 'bg-emerald-500/20 text-emerald-300' : 'bg-slate-800 text-slate-400'}`;
+
+        const yNot = a ? 0 : 1;
+        const yOr = a | b;
+        const yAnd = a & b;
+        const yXor = a ^ b;
+        const yNand = yAnd ? 0 : 1;
+        const yNor = yOr ? 0 : 1;
+        const sumBit = yXor;
+        const carryBit = yAnd;
+        const binStr = `${carryBit}${sumBit}₂`;
+        const decVal = carryBit * 2 + sumBit;
+
+        if (adderSummaryBadge) {
+          adderSummaryBadge.textContent = `${a} + ${b} = ${binStr} = ${decVal}`;
+        }
+
+        highlightTable('truth-table-not', String(a));
+        highlightTable('truth-table-or', key);
+        highlightTable('truth-table-and', key);
+        highlightTable('truth-table-xor', key);
+        highlightTable('truth-table-adder', key);
+        highlightTable('truth-table-nand', key);
+        highlightTable('truth-table-nor', key);
+
+        const s = state.srS ? 1 : 0;
+        const r = state.srR ? 1 : 0;
+        if (s && !r) state.srQ = true;
+        else if (!s && r) state.srQ = false;
+        const srQOut = (s && r) ? 0 : (state.srQ ? 1 : 0);
+        const srNotQOut = (s && r) ? 0 : (state.srQ ? 0 : 1);
+        stateSLabel.textContent = String(s);
+        stateRLabel.textContent = String(r);
+        highlightTable('truth-table-sr', `${s},${r}`);
+        if (s && r) {
+          srStatusBadge.textContent = 'Stan zabroniony (S=1, R=1)';
+          srStatusBadge.className = 'mono text-xs px-3 py-1.5 rounded-xl bg-amber-500/20 text-amber-300 border border-amber-400/40';
+        } else {
+          srStatusBadge.textContent = `Pamięć: Q = ${srQOut}, ¬Q = ${srNotQOut}`;
+          srStatusBadge.className = srQOut
+            ? 'mono text-xs px-3 py-1.5 rounded-xl bg-emerald-500/20 text-emerald-300 border border-emerald-400/40'
+            : 'mono text-xs px-3 py-1.5 rounded-xl bg-slate-800 text-slate-300 border border-slate-700';
+        }
+
+        xorLiveTerms.innerHTML = `
+          <div>OR = ${yOr}, AND = ${yAnd}, NOT(AND) = ${yNand}</div>
+          <div class="${yXor ? 'text-emerald-300' : 'text-slate-400'} font-bold">Wynik: Y = ${yXor}</div>
+        `;
+
+        if (state.activeTab === 'not') {
+          logicOutputPill.textContent = `Y = ${yNot} (NOT)`;
+        } else if (state.activeTab === 'or') {
+          logicOutputPill.textContent = `Y = ${yOr} (OR)`;
+        } else if (state.activeTab === 'and') {
+          logicOutputPill.textContent = `Y = ${yAnd} (AND)`;
+        } else if (state.activeTab === 'xor') {
+          logicOutputPill.textContent = `Y = ${yXor} (XOR)`;
+        } else if (state.activeTab === 'adder') {
+          logicOutputPill.textContent = `S = ${sumBit}, C = ${carryBit} (${binStr} = ${decVal})`;
+        } else if (state.activeTab === 'nand') {
+          logicOutputPill.textContent = `Y = ${yNand} (NAND)`;
+        } else if (state.activeTab === 'nor') {
+          logicOutputPill.textContent = `Y = ${yNor} (NOR)`;
+        }
+
+        const pillCls = (val) =>
+          val
+            ? 'mono text-sm font-bold px-4 py-2 rounded-xl border bg-emerald-500/20 text-emerald-300 border-emerald-400/50'
+            : 'mono text-sm font-bold px-4 py-2 rounded-xl border bg-slate-800 text-slate-300 border-slate-700';
+        const activeVal =
+          state.activeTab === 'not' ? yNot
+          : state.activeTab === 'or' ? yOr
+          : state.activeTab === 'and' ? yAnd
+          : state.activeTab === 'xor' ? yXor
+          : state.activeTab === 'nand' ? yNand
+          : state.activeTab === 'nor' ? yNor
+          : (sumBit | carryBit);
+        logicOutputPill.className = pillCls(activeVal);
+      }
+
+      function drawMosfetCanvas() {
+        const w = mosfetCanvas.getBoundingClientRect().width;
+        const h = mosfetCanvas.getBoundingClientRect().height;
+        if (!w || !h) return;
+
+        const ctx = mosfetCtx;
+        ctx.clearRect(0, 0, w, h);
+
+        const subX = w * 0.14;
+        const subY = h * 0.42;
+        const subW = w * 0.72;
+        const subH = h * 0.46;
+
+        const nW = subW * 0.24;
+        const nH = subH * 0.42;
+        const sourceX = subX + subW * 0.04;
+        const drainX = subX + subW - subW * 0.04 - nW;
+        const chLeft = sourceX + nW;
+        const chRight = drainX;
+        const chW = chRight - chLeft;
+
+        ctx.fillStyle = 'rgba(244, 63, 94, 0.22)';
+        ctx.strokeStyle = 'rgba(251, 113, 133, 0.75)';
+        ctx.lineWidth = 2;
+        roundRect(ctx, subX, subY, subW, subH, 10);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = 'rgba(254, 205, 211, 0.85)';
+        ctx.font = '600 13px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('Podłoże (p)', subX + subW / 2, subY + subH - 18);
+
+        ctx.fillStyle = 'rgba(56, 189, 248, 0.28)';
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.9)';
+        ctx.lineWidth = 2;
+        roundRect(ctx, sourceX, subY, nW, nH, 6);
+        ctx.fill();
+        ctx.stroke();
+        roundRect(ctx, drainX, subY, nW, nH, 6);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = '#bae6fd';
+        ctx.font = '700 13px monospace';
+        ctx.fillText('n+ (S)', sourceX + nW / 2, subY + nH / 2 + 5);
+        ctx.fillText('n+ (D)', drainX + nW / 2, subY + nH / 2 + 5);
+
+        const oxH = 14;
+        const oxY = subY - oxH;
+        ctx.fillStyle = 'rgba(250, 204, 21, 0.22)';
+        ctx.strokeStyle = 'rgba(250, 204, 21, 0.8)';
+        ctx.lineWidth = 1.5;
+        ctx.fillRect(chLeft, oxY, chW, oxH);
+        ctx.strokeRect(chLeft, oxY, chW, oxH);
+
+        const gateH = 22;
+        const gateY = oxY - gateH;
+        ctx.fillStyle = state.ugs >= V_TH ? 'rgba(250, 204, 21, 0.85)' : 'rgba(148, 163, 184, 0.45)';
+        ctx.strokeStyle = state.ugs >= V_TH ? '#fde047' : '#94a3b8';
+        ctx.lineWidth = 2;
+        roundRect(ctx, chLeft + 6, gateY, chW - 12, gateH, 5);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.strokeStyle = '#94a3b8';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(sourceX + nW / 2, subY);
+        ctx.lineTo(sourceX + nW / 2, subY - 58);
+        ctx.moveTo(chLeft + chW / 2, gateY);
+        ctx.lineTo(chLeft + chW / 2, gateY - 36);
+        ctx.moveTo(drainX + nW / 2, subY);
+        ctx.lineTo(drainX + nW / 2, subY - 58);
+        ctx.stroke();
+
+        ctx.fillStyle = '#e2e8f0';
+        ctx.font = '700 13px monospace';
+        ctx.fillText('S', sourceX + nW / 2, subY - 68);
+        ctx.fillStyle = state.ugs >= V_TH ? '#fde047' : '#cbd5e1';
+        ctx.fillText(`G (${state.ugs.toFixed(1)}V)`, chLeft + chW / 2, gateY - 46);
+        ctx.fillStyle = '#e2e8f0';
+        ctx.fillText('D', drainX + nW / 2, subY - 68);
+
+        const model = computeMosfet(state.ugs, state.uds);
+        if (state.ugs >= V_TH) {
+          const chThickness = Math.min(34, 8 + (state.ugs - V_TH) * 5.5);
+          ctx.fillStyle = 'rgba(34, 211, 238, 0.35)';
+          ctx.fillRect(chLeft, subY, chW, chThickness);
+
+          const speed = 0.002 + (model.id / 45) * 0.014;
+          const color = '#67e8f9';
+          mosfetParticles.forEach((p) => {
+            if (model.id > 0.1) {
+              p.t = (p.t + speed) % 1;
+            }
+            const px = chLeft + p.t * chW;
+            const py = subY + chThickness / 2 + Math.max(-chThickness / 3, Math.min(chThickness / 3, p.yOffset * 0.6));
+            drawDot(ctx, px, py, color);
+          });
+        } else {
+          ctx.fillStyle = 'rgba(148, 163, 184, 0.7)';
+          ctx.font = '600 12px sans-serif';
+          ctx.fillText('Brak kanału (U_GS < 2.5V)', chLeft + chW / 2, subY + 26);
+        }
+      }
+
+      function drawNotCanvas() {
+        const w = notCanvas.getBoundingClientRect().width;
+        const h = notCanvas.getBoundingClientRect().height;
+        if (!w || !h) return;
+
+        const ctx = notCtx;
+        ctx.clearRect(0, 0, w, h);
+
+        const x = w * 0.48;
+        const vddY = h * 0.14;
+        const outY = h * 0.40;
+        const tY = h * 0.66;
+        const gndY = h * 0.90;
+
+        const onA = state.inputA;
+        const outHigh = !onA;
+
+        ctx.strokeStyle = '#34d399';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(x - 60, vddY);
+        ctx.lineTo(x + 60, vddY);
+        ctx.stroke();
+
+        ctx.fillStyle = '#6ee7b7';
+        ctx.font = '700 13px monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText('+5V (VDD)', x, vddY - 10);
+
+        drawWire(ctx, [[x, vddY], [x, outY]], outHigh || onA);
+        drawWire(ctx, [[x, outY], [x, gndY]], onA);
+        drawMosfetBox(ctx, x, tY, onA, 'T1 (A)', x - w * 0.24, 'A');
+
+        ctx.strokeStyle = '#94a3b8';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(x - 22, gndY);
+        ctx.lineTo(x + 22, gndY);
+        ctx.moveTo(x - 13, gndY + 7);
+        ctx.lineTo(x + 13, gndY + 7);
+        ctx.moveTo(x - 5, gndY + 14);
+        ctx.lineTo(x + 5, gndY + 14);
+        ctx.stroke();
+        ctx.fillStyle = '#94a3b8';
+        ctx.textAlign = 'center';
+        ctx.fillText('GND (0V)', x, gndY + 28);
+
+        drawWire(ctx, [[x, outY], [w * 0.84, outY]], outHigh);
+        drawDot(ctx, x, outY, outHigh ? '#34d399' : '#38bdf8');
+        ctx.fillStyle = outHigh ? '#34d399' : '#94a3b8';
+        ctx.textAlign = 'left';
+        ctx.fillText(`Y = ${outHigh ? 1 : 0}`, w * 0.78, outY - 12);
+
+        if (onA) {
+          orParticlesOut.forEach((p) => {
+            p.t = (p.t - 0.01 + 1) % 1;
+            const py = vddY + p.t * (gndY - vddY);
+            drawDot(ctx, x, py, '#67e8f9');
+          });
+        }
+      }
+
+      function drawOrCanvas() {
+        const w = orCanvas.getBoundingClientRect().width;
+        const h = orCanvas.getBoundingClientRect().height;
+        if (!w || !h) return;
+
+        const ctx = orCtx;
+        ctx.clearRect(0, 0, w, h);
+
+        const xL = w * 0.32;
+        const xR = w * 0.58;
+        const xMid = (xL + xR) / 2;
+        const vddY = h * 0.14;
+        const midY = h * 0.44;
+        const outY = h * 0.72;
+
+        const onA = state.inputA;
+        const onB = state.inputB;
+        const onAny = onA || onB;
+
+        ctx.strokeStyle = '#34d399';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(xL - 30, vddY);
+        ctx.lineTo(xR + 30, vddY);
+        ctx.stroke();
+
+        ctx.fillStyle = '#6ee7b7';
+        ctx.font = '700 13px monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText('+5V (VDD)', xMid, vddY - 10);
+
+        drawWire(ctx, [[xL, vddY], [xL, outY]], onA);
+        drawWire(ctx, [[xR, vddY], [xR, outY]], onB);
+        drawWire(ctx, [[xL, outY], [xR, outY]], onAny);
+
+        drawMosfetBox(ctx, xL, midY, onA, 'T1', xL - w * 0.18, 'A');
+        drawMosfetBox(ctx, xR, midY, onB, 'T2', xR + w * 0.18, 'B');
+
+        drawWire(ctx, [[xMid, outY], [w * 0.88, outY]], onAny);
+        ctx.fillStyle = onAny ? '#34d399' : '#94a3b8';
+        ctx.textAlign = 'left';
+        ctx.fillText(`Y = ${onAny ? 1 : 0}`, w * 0.82, outY - 12);
+
+        if (onAny) {
+          orParticlesOut.forEach((p) => {
+            p.t = (p.t - 0.01 + 1) % 1;
+            const py = vddY + p.t * (outY - vddY);
+            if (onA) drawDot(ctx, xL, py, '#67e8f9');
+            if (onB) drawDot(ctx, xR, py, '#67e8f9');
+          });
+        }
+      }
+
+      function drawAndCanvas() {
+        const w = andCanvas.getBoundingClientRect().width;
+        const h = andCanvas.getBoundingClientRect().height;
+        if (!w || !h) return;
+
+        const ctx = andCtx;
+        ctx.clearRect(0, 0, w, h);
+
+        const x = w * 0.45;
+        const vddY = h * 0.14;
+        const t1Y = h * 0.34;
+        const t2Y = h * 0.58;
+        const outY = h * 0.73;
+
+        const onA = state.inputA;
+        const onB = state.inputB;
+        const onBoth = onA && onB;
+
+        ctx.strokeStyle = '#34d399';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(x - 60, vddY);
+        ctx.lineTo(x + 60, vddY);
+        ctx.stroke();
+
+        ctx.fillStyle = '#6ee7b7';
+        ctx.font = '700 13px monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText('+5V (VDD)', x, vddY - 10);
+
+        ctx.strokeStyle = onBoth ? '#38bdf8' : '#475569';
+        ctx.lineWidth = 3.5;
+        ctx.beginPath();
+        ctx.moveTo(x, vddY);
+        ctx.lineTo(x, outY);
+        ctx.stroke();
+
+        drawMosfetBox(ctx, x, t1Y, onA, 'T1 (A)', x - w * 0.25, 'A');
+        drawMosfetBox(ctx, x, t2Y, onB, 'T2 (B)', x + w * 0.25, 'B');
+
+        ctx.strokeStyle = onBoth ? '#34d399' : '#475569';
+        ctx.beginPath();
+        ctx.moveTo(x, outY);
+        ctx.lineTo(w * 0.88, outY);
+        ctx.stroke();
+        ctx.fillStyle = onBoth ? '#34d399' : '#94a3b8';
+        ctx.textAlign = 'left';
+        ctx.fillText(`Y = ${onBoth ? 1 : 0}`, w * 0.82, outY - 12);
+
+        if (onBoth) {
+          orParticlesOut.forEach((p) => {
+            p.t = (p.t - 0.01 + 1) % 1;
+            const py = vddY + p.t * (outY - vddY);
+            drawDot(ctx, x, py, '#67e8f9');
+          });
+        }
+      }
+
+      function drawMosfetBox(ctx, x, y, isOn, label, gateX, inputName) {
+        ctx.fillStyle = isOn ? 'rgba(14, 165, 233, 0.25)' : 'rgba(30, 41, 59, 0.92)';
+        ctx.strokeStyle = isOn ? '#38bdf8' : '#64748b';
+        ctx.lineWidth = 2.5;
+        roundRect(ctx, x - 34, y - 22, 68, 44, 8);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = isOn ? '#e0f2fe' : '#94a3b8';
+        ctx.font = '700 12px monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText(isOn ? 'ON' : 'OFF', x, y + 4);
+        ctx.fillText(label, x + 58, y + 4);
+
+        const dir = gateX < x ? -1 : 1;
+        ctx.strokeStyle = isOn ? '#facc15' : '#475569';
+        ctx.beginPath();
+        ctx.moveTo(x + dir * 34, y);
+        ctx.lineTo(gateX, y);
+        ctx.stroke();
+
+        ctx.fillStyle = isOn ? '#fde047' : '#94a3b8';
+        ctx.fillText(inputName, gateX + dir * 16, y + 4);
+      }
+
+      function drawXorCanvas(time) {
+        const w = xorCanvas.getBoundingClientRect().width;
+        const h = xorCanvas.getBoundingClientRect().height;
+        if (!w || !h) return;
+
+        const ctx = xorCtx;
+        ctx.clearRect(0, 0, w, h);
+
+        const a = state.inputA ? 1 : 0;
+        const b = state.inputB ? 1 : 0;
+        const yOr = a | b;
+        const yAnd = a & b;
+        const yNand = yAnd ? 0 : 1;
+        const yXor = a ^ b;
+
+        const bw = Math.min(92, w * 0.16);
+        const bh = 48;
+
+        const orBox = { x: w * 0.30, y: h * 0.22 - bh / 2, w: bw, h: bh };
+        const andBox = { x: w * 0.30, y: h * 0.72 - bh / 2, w: bw, h: bh };
+        const notBox = { x: w * 0.52, y: andBox.y, w: Math.min(76, w * 0.13), h: bh };
+        const finalAnd = { x: w * 0.72, y: h * 0.47 - (bh + 8) / 2, w: bw, h: bh + 8 };
+
+        const inX = w * 0.11;
+        const orIn1Y = orBox.y + 14;
+        const orIn2Y = orBox.y + bh - 14;
+        const andIn1Y = andBox.y + 14;
+        const andIn2Y = andBox.y + bh - 14;
+        const orOutY = orBox.y + bh / 2;
+        const andOutY = andBox.y + bh / 2;
+        const notOutY = notBox.y + bh / 2;
+        const finalIn1Y = finalAnd.y + 16;
+        const finalIn2Y = finalAnd.y + finalAnd.h - 16;
+        const finalOutY = finalAnd.y + finalAnd.h / 2;
+        const outEndX = w * 0.90;
+
+        const tapAX = w * 0.18;
+        const tapBX = w * 0.23;
+
+        drawWire(ctx, [[inX, orIn1Y], [orBox.x, orIn1Y]], Boolean(a));
+        drawWire(ctx, [[tapAX, orIn1Y], [tapAX, andIn1Y], [andBox.x, andIn1Y]], Boolean(a));
+        drawWire(ctx, [[inX, andIn2Y], [andBox.x, andIn2Y]], Boolean(b));
+        drawWire(ctx, [[tapBX, andIn2Y], [tapBX, orIn2Y], [orBox.x, orIn2Y]], Boolean(b));
+
+        drawDot(ctx, tapAX, orIn1Y, a ? '#38bdf8' : '#475569');
+        drawDot(ctx, tapBX, andIn2Y, b ? '#38bdf8' : '#475569');
+
+        const midOrX = (orBox.x + orBox.w + finalAnd.x) / 2;
+        const midNotX = (notBox.x + notBox.w + finalAnd.x) / 2;
+
+        drawWire(ctx, [[orBox.x + orBox.w, orOutY], [midOrX, orOutY], [midOrX, finalIn1Y], [finalAnd.x, finalIn1Y]], Boolean(yOr));
+        drawWire(ctx, [[andBox.x + andBox.w, andOutY], [notBox.x, andOutY]], Boolean(yAnd));
+        drawWire(ctx, [[notBox.x + notBox.w, notOutY], [midNotX, notOutY], [midNotX, finalIn2Y], [finalAnd.x, finalIn2Y]], Boolean(yNand));
+        drawWire(ctx, [[finalAnd.x + finalAnd.w, finalOutY], [outEndX, finalOutY]], Boolean(yXor));
+
+        drawBlock(ctx, orBox, 'OR', Boolean(yOr));
+        drawBlock(ctx, andBox, 'AND', Boolean(yAnd));
+        drawBlock(ctx, notBox, 'NOT', Boolean(yNand));
+        drawBlock(ctx, finalAnd, 'AND', Boolean(yXor));
+
+        ctx.font = '700 13px monospace';
+        ctx.textAlign = 'right';
+        ctx.fillStyle = a ? '#38bdf8' : '#94a3b8';
+        ctx.fillText(`A=${a}`, inX - 8, orIn1Y + 4);
+        ctx.fillStyle = b ? '#38bdf8' : '#94a3b8';
+        ctx.fillText(`B=${b}`, inX - 8, andIn2Y + 4);
+
+        ctx.textAlign = 'left';
+        ctx.fillStyle = yXor ? '#34d399' : '#94a3b8';
+        ctx.fillText(`Y=${yXor}`, outEndX + 8, finalOutY + 4);
+
+        if (yXor) {
+          const p = (time * 0.0012) % 1;
+          const px = finalAnd.x + finalAnd.w + p * (outEndX - (finalAnd.x + finalAnd.w));
+          drawDot(ctx, px, finalOutY, '#67e8f9');
+        }
+      }
+
+      function drawAdderCanvas(time) {
+        const w = adderCanvas.getBoundingClientRect().width;
+        const h = adderCanvas.getBoundingClientRect().height;
+        if (!w || !h) return;
+
+        const ctx = adderCtx;
+        ctx.clearRect(0, 0, w, h);
+
+        const a = state.inputA ? 1 : 0;
+        const b = state.inputB ? 1 : 0;
+        const sumBit = a ^ b;
+        const carryBit = a & b;
+
+        const bw = Math.min(120, w * 0.22);
+        const bh = 56;
+
+        const xorBox = { x: w * 0.44, y: h * 0.25 - bh / 2, w: bw, h: bh };
+        const andBox = { x: w * 0.44, y: h * 0.72 - bh / 2, w: bw, h: bh };
+
+        const inX = w * 0.14;
+        const xorIn1Y = xorBox.y + 15;
+        const xorIn2Y = xorBox.y + bh - 15;
+        const andIn1Y = andBox.y + 15;
+        const andIn2Y = andBox.y + bh - 15;
+        const xorOutY = xorBox.y + bh / 2;
+        const andOutY = andBox.y + bh / 2;
+        const outEndX = w * 0.86;
+
+        const tapAX = w * 0.24;
+        const tapBX = w * 0.30;
+
+        drawWire(ctx, [[inX, xorIn1Y], [xorBox.x, xorIn1Y]], Boolean(a));
+        drawWire(ctx, [[tapAX, xorIn1Y], [tapAX, andIn1Y], [andBox.x, andIn1Y]], Boolean(a));
+        drawWire(ctx, [[inX, andIn2Y], [andBox.x, andIn2Y]], Boolean(b));
+        drawWire(ctx, [[tapBX, andIn2Y], [tapBX, xorIn2Y], [xorBox.x, xorIn2Y]], Boolean(b));
+
+        drawDot(ctx, tapAX, xorIn1Y, a ? '#38bdf8' : '#475569');
+        drawDot(ctx, tapBX, andIn2Y, b ? '#38bdf8' : '#475569');
+
+        drawBlock(ctx, xorBox, 'XOR (S)', Boolean(sumBit));
+        drawBlock(ctx, andBox, 'AND (C)', Boolean(carryBit));
+
+        drawWire(ctx, [[xorBox.x + xorBox.w, xorOutY], [outEndX, xorOutY]], Boolean(sumBit));
+        drawWire(ctx, [[andBox.x + andBox.w, andOutY], [outEndX, andOutY]], Boolean(carryBit));
+
+        ctx.font = '700 14px monospace';
+        ctx.textAlign = 'right';
+        ctx.fillStyle = a ? '#38bdf8' : '#e2e8f0';
+        ctx.fillText(`A=${a}`, inX - 8, xorIn1Y + 5);
+        ctx.fillStyle = b ? '#38bdf8' : '#e2e8f0';
+        ctx.fillText(`B=${b}`, inX - 8, andIn2Y + 5);
+
+        ctx.textAlign = 'left';
+        ctx.fillStyle = sumBit ? '#34d399' : '#94a3b8';
+        ctx.fillText(`S = ${sumBit}`, outEndX + 10, xorOutY + 5);
+        ctx.fillStyle = carryBit ? '#fbbf24' : '#94a3b8';
+        ctx.fillText(`C = ${carryBit}`, outEndX + 10, andOutY + 5);
+
+        const phase = (time * 0.0014) % 1;
+        if (sumBit) {
+          drawDot(ctx, xorBox.x + xorBox.w + phase * (outEndX - (xorBox.x + xorBox.w)), xorOutY, '#67e8f9');
+        }
+        if (carryBit) {
+          drawDot(ctx, andBox.x + andBox.w + phase * (outEndX - (andBox.x + andBox.w)), andOutY, '#fbbf24');
+        }
+      }
+
+      function drawWire(ctx, points, active) {
+        ctx.strokeStyle = active ? '#38bdf8' : '#334155';
+        ctx.lineWidth = active ? 3.5 : 2.5;
+        ctx.beginPath();
+        points.forEach(([px, py], idx) => (idx === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py)));
+        ctx.stroke();
+      }
+
+      function drawBlock(ctx, box, label, active) {
+        ctx.fillStyle = active ? 'rgba(16, 185, 129, 0.2)' : 'rgba(15, 23, 42, 0.95)';
+        ctx.strokeStyle = active ? '#34d399' : '#64748b';
+        ctx.lineWidth = 2.5;
+        roundRect(ctx, box.x, box.y, box.w, box.h, 10);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = active ? '#a7f3d0' : '#cbd5e1';
+        ctx.font = '700 13px monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText(label, box.x + box.w / 2, box.y + box.h / 2 + 5);
+      }
+
+      function drawNandCanvas() {
+        const w = nandCanvas.getBoundingClientRect().width;
+        const h = nandCanvas.getBoundingClientRect().height;
+        if (!w || !h) return;
+
+        const ctx = nandCtx;
+        ctx.clearRect(0, 0, w, h);
+
+        const x = w * 0.45;
+        const vddY = h * 0.12;
+        const outY = h * 0.32;
+        const t1Y = h * 0.54;
+        const t2Y = h * 0.76;
+        const gndY = h * 0.92;
+
+        const onA = state.inputA;
+        const onB = state.inputB;
+        const onBoth = onA && onB;
+        const outHigh = !onBoth;
+
+        ctx.strokeStyle = '#34d399';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(x - 60, vddY);
+        ctx.lineTo(x + 60, vddY);
+        ctx.stroke();
+
+        ctx.fillStyle = '#6ee7b7';
+        ctx.font = '700 13px monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText('+5V (VDD)', x, vddY - 8);
+
+        drawWire(ctx, [[x, vddY], [x, outY]], true);
+        drawWire(ctx, [[x, outY], [x, gndY]], onBoth);
+        drawMosfetBox(ctx, x, t1Y, onA, 'T1 (A)', x - w * 0.24, 'A');
+        drawMosfetBox(ctx, x, t2Y, onB, 'T2 (B)', x + w * 0.24, 'B');
+
+        ctx.strokeStyle = '#94a3b8';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(x - 20, gndY);
+        ctx.lineTo(x + 20, gndY);
+        ctx.moveTo(x - 11, gndY + 6);
+        ctx.lineTo(x + 11, gndY + 6);
+        ctx.stroke();
+
+        drawWire(ctx, [[x, outY], [w * 0.85, outY]], outHigh);
+        drawDot(ctx, x, outY, outHigh ? '#34d399' : '#38bdf8');
+        ctx.fillStyle = outHigh ? '#34d399' : '#94a3b8';
+        ctx.textAlign = 'left';
+        ctx.fillText(`Y = ${outHigh ? 1 : 0}`, w * 0.78, outY - 12);
+
+        if (onBoth) {
+          orParticlesOut.forEach((p) => {
+            p.t = (p.t - 0.01 + 1) % 1;
+            const py = vddY + p.t * (gndY - vddY);
+            drawDot(ctx, x, py, '#67e8f9');
+          });
+        }
+      }
+
+      function drawNorCanvas() {
+        const w = norCanvas.getBoundingClientRect().width;
+        const h = norCanvas.getBoundingClientRect().height;
+        if (!w || !h) return;
+
+        const ctx = norCtx;
+        ctx.clearRect(0, 0, w, h);
+
+        const xL = w * 0.34;
+        const xR = w * 0.58;
+        const xMid = (xL + xR) / 2;
+        const vddY = h * 0.12;
+        const outY = h * 0.32;
+        const tY = h * 0.62;
+        const gndY = h * 0.88;
+
+        const onA = state.inputA;
+        const onB = state.inputB;
+        const onAny = onA || onB;
+        const outHigh = !onAny;
+
+        ctx.strokeStyle = '#34d399';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(xMid - 50, vddY);
+        ctx.lineTo(xMid + 50, vddY);
+        ctx.stroke();
+
+        ctx.fillStyle = '#6ee7b7';
+        ctx.font = '700 13px monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText('+5V (VDD)', xMid, vddY - 8);
+
+        drawWire(ctx, [[xMid, vddY], [xMid, outY]], true);
+        drawWire(ctx, [[xL, outY], [xR, outY]], onAny || outHigh);
+        drawWire(ctx, [[xL, outY], [xL, gndY]], onA);
+        drawWire(ctx, [[xR, outY], [xR, gndY]], onB);
+        drawWire(ctx, [[xL, gndY], [xR, gndY]], onAny);
+
+        drawMosfetBox(ctx, xL, tY, onA, 'T1', xL - w * 0.18, 'A');
+        drawMosfetBox(ctx, xR, tY, onB, 'T2', xR + w * 0.18, 'B');
+
+        ctx.strokeStyle = '#94a3b8';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(xMid, gndY);
+        ctx.lineTo(xMid, gndY + 8);
+        ctx.moveTo(xMid - 20, gndY + 8);
+        ctx.lineTo(xMid + 20, gndY + 8);
+        ctx.stroke();
+
+        drawWire(ctx, [[xMid, outY], [w * 0.88, outY]], outHigh);
+        drawDot(ctx, xMid, outY, outHigh ? '#34d399' : '#38bdf8');
+        ctx.fillStyle = outHigh ? '#34d399' : '#94a3b8';
+        ctx.textAlign = 'left';
+        ctx.fillText(`Y = ${outHigh ? 1 : 0}`, w * 0.82, outY - 12);
+
+        if (onAny) {
+          orParticlesOut.forEach((p) => {
+            p.t = (p.t - 0.01 + 1) % 1;
+            const py = outY + p.t * (gndY - outY);
+            if (onA) drawDot(ctx, xL, py, '#67e8f9');
+            if (onB) drawDot(ctx, xR, py, '#67e8f9');
+          });
+        }
+      }
+
+      function drawSrCanvas(time) {
+        const w = srCanvas.getBoundingClientRect().width;
+        const h = srCanvas.getBoundingClientRect().height;
+        if (!w || !h) return;
+
+        const ctx = srCtx;
+        ctx.clearRect(0, 0, w, h);
+
+        const s = state.srS ? 1 : 0;
+        const r = state.srR ? 1 : 0;
+        const q = (s && r) ? 0 : (state.srQ ? 1 : 0);
+        const notQ = (s && r) ? 0 : (state.srQ ? 0 : 1);
+
+        const bw = Math.min(110, w * 0.2);
+        const bh = 56;
+        const topBox = { x: w * 0.42, y: h * 0.26 - bh / 2, w: bw, h: bh };
+        const botBox = { x: w * 0.42, y: h * 0.74 - bh / 2, w: bw, h: bh };
+
+        const inX = w * 0.14;
+        const outX = w * 0.82;
+        const fbX = w * 0.30;
+        const tapOutX = w * 0.70;
+        const midY = h * 0.50;
+
+        drawWire(ctx, [[inX, topBox.y + 16], [topBox.x, topBox.y + 16]], Boolean(r));
+        drawWire(ctx, [[inX, botBox.y + bh - 16], [botBox.x, botBox.y + bh - 16]], Boolean(s));
+
+        drawWire(ctx, [[topBox.x + bw, topBox.y + bh / 2], [outX, topBox.y + bh / 2]], Boolean(q));
+        drawWire(ctx, [[botBox.x + bw, botBox.y + bh / 2], [outX, botBox.y + bh / 2]], Boolean(notQ));
+
+        drawWire(ctx, [[tapOutX, topBox.y + bh / 2], [tapOutX, midY - 12], [fbX, midY + 12], [fbX, botBox.y + 16], [botBox.x, botBox.y + 16]], Boolean(q));
+        drawWire(ctx, [[tapOutX, botBox.y + bh / 2], [tapOutX, midY + 12], [fbX, midY - 12], [fbX, topBox.y + bh - 16], [topBox.x, topBox.y + bh - 16]], Boolean(notQ));
+
+        drawDot(ctx, tapOutX, topBox.y + bh / 2, q ? '#34d399' : '#475569');
+        drawDot(ctx, tapOutX, botBox.y + bh / 2, notQ ? '#38bdf8' : '#475569');
+
+        drawBlock(ctx, topBox, 'NOR 1', Boolean(q));
+        drawBlock(ctx, botBox, 'NOR 2', Boolean(notQ));
+
+        ctx.font = '700 13px monospace';
+        ctx.textAlign = 'right';
+        ctx.fillStyle = r ? '#fb7185' : '#94a3b8';
+        ctx.fillText(`R=${r}`, inX - 8, topBox.y + 20);
+        ctx.fillStyle = s ? '#34d399' : '#94a3b8';
+        ctx.fillText(`S=${s}`, inX - 8, botBox.y + bh - 12);
+
+        ctx.textAlign = 'left';
+        ctx.fillStyle = q ? '#34d399' : '#94a3b8';
+        ctx.fillText(`Q=${q}`, outX + 8, topBox.y + bh / 2 + 5);
+        ctx.fillStyle = notQ ? '#38bdf8' : '#94a3b8';
+        ctx.fillText(`¬Q=${notQ}`, outX + 8, botBox.y + bh / 2 + 5);
+
+        const p = (time * 0.0012) % 1;
+        if (q) drawDot(ctx, topBox.x + bw + p * (outX - (topBox.x + bw)), topBox.y + bh / 2, '#67e8f9');
+        if (notQ) drawDot(ctx, botBox.x + bw + p * (outX - (botBox.x + bw)), botBox.y + bh / 2, '#67e8f9');
+      }
+
+      tabConfig.forEach(({ id, btn }) => {
+        btn.addEventListener('click', () => setActiveTab(id));
+      });
+
+      ugsSlider.addEventListener('input', () => {
+        state.ugs = parseFloat(ugsSlider.value);
+        syncUI();
+      });
+
+      udsSlider.addEventListener('input', () => {
+        state.uds = parseFloat(udsSlider.value);
+        syncUI();
+      });
+
+      resetMosfetBtn.addEventListener('click', () => {
+        state.ugs = 0.0;
+        state.uds = 5.0;
+        ugsSlider.value = '0';
+        udsSlider.value = '5';
+        syncUI();
+      });
+
+      document.querySelectorAll('.preset-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const preset = btn.dataset.preset;
+          if (preset === 'cutoff') { state.ugs = 0.0; state.uds = 5.0; }
+          else if (preset === 'linear') { state.ugs = 6.5; state.uds = 2.0; }
+          else if (preset === 'saturation') { state.ugs = 7.0; state.uds = 7.5; }
+          ugsSlider.value = String(state.ugs);
+          udsSlider.value = String(state.uds);
+          syncUI();
+        });
+      });
+
+      toggleA.addEventListener('click', () => {
+        state.inputA = !state.inputA;
+        syncUI();
+      });
+
+      toggleB.addEventListener('click', () => {
+        state.inputB = !state.inputB;
+        syncUI();
+      });
+
+      toggleS.addEventListener('click', () => {
+        state.srS = !state.srS;
+        syncUI();
+      });
+
+      toggleR.addEventListener('click', () => {
+        state.srR = !state.srR;
+        syncUI();
+      });
+
+      window.addEventListener('resize', resizeCanvases);
+
+      function loop(time) {
+        const t = time || 0;
+        if (state.activeTab === 'mosfet') drawMosfetCanvas();
+        else if (state.activeTab === 'not') drawNotCanvas();
+        else if (state.activeTab === 'or') drawOrCanvas();
+        else if (state.activeTab === 'and') drawAndCanvas();
+        else if (state.activeTab === 'xor') drawXorCanvas(t);
+        else if (state.activeTab === 'adder') drawAdderCanvas(t);
+        else if (state.activeTab === 'nand') drawNandCanvas();
+        else if (state.activeTab === 'nor') drawNorCanvas();
+        else if (state.activeTab === 'sr') drawSrCanvas(t);
+        requestAnimationFrame(loop);
+      }
+
+      window.addEventListener('load', () => {
+        resizeCanvases();
+        syncUI();
+        requestAnimationFrame(loop);
+      });
+    })();
+  </script>
+</body>
+</html>
